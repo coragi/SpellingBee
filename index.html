@@ -174,6 +174,7 @@
     let currentWord = null;
     let score = 0;
     let waitingForAnswer = false;
+    let lastWrong = false;
 
     // Load words from file
     async function loadWords() {
@@ -195,24 +196,29 @@
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(word);
       utterance.rate = 0.7;
-      utterance.pitch = 1.0;
-      utterance.lang = 'en-US';
+      utterance.pitch = 1.3;
+      utterance.lang = 'en-IE';
+      const voices = window.speechSynthesis.getVoices();
+      const moira = voices.find(v => v.name === 'Moira');
+      if (moira) utterance.voice = moira;
       window.speechSynthesis.speak(utterance);
     }
 
     function playWord() {
-      let available = getAvailableWords();
+      if (!lastWrong) {
+        let available = getAvailableWords();
 
-      // If all words guessed, reset the list
-      if (available.length === 0) {
-        guessed = [];
-        available = getAvailableWords();
-        document.getElementById('status').textContent = '🎉 All words done! Starting over!';
+        // If all words guessed, reset the list
+        if (available.length === 0) {
+          guessed = [];
+          available = getAvailableWords();
+          document.getElementById('status').textContent = '🎉 All words done! Starting over!';
+        }
+
+        // Pick a random word
+        const idx = Math.floor(Math.random() * available.length);
+        currentWord = available[idx];
       }
-
-      // Pick a random word
-      const idx = Math.floor(Math.random() * available.length);
-      currentWord = available[idx];
 
       // Speak it
       speak(currentWord);
@@ -241,15 +247,17 @@
       if (answer.length === 0) return;
 
       waitingForAnswer = false;
-      guessed.push(currentWord);
 
       let feedback = '';
       if (answer === currentWord) {
-        score++;
+        if (!lastWrong) score++;
+        guessed.push(currentWord);
+        lastWrong = false;
         document.getElementById('score').textContent = score;
         feedback = '<div class="feedback">✅ Great job!</div>';
       } else {
-        feedback = '<div class="feedback">❌ Not quite!</div>';
+        feedback = '<div class="feedback" style="color:#e74c3c;font-size:2rem;font-weight:bold;">❌ ' + answer + '</div>';
+        lastWrong = true;
       }
 
       feedback += '<div class="correct-word">' + currentWord + '</div>';
